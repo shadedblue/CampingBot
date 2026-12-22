@@ -145,6 +145,7 @@ public class CampingBot extends CampingBotEngine {
 	protected void addCommandsAndEvents() {
 		addCommand(quantityCommand);
 		addCommand(spellCommand);
+		addCommand(spellCommand.getSpeLLMCommand());
 		addCommand(nicknameCommand);
 		addCommand(setCommand);
 		addCommand(myIpCommand);
