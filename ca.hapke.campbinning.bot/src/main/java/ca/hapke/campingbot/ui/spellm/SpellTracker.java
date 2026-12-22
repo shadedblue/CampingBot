@@ -12,6 +12,8 @@ import ca.odell.glazedlists.BasicEventList;
 public class SpellTracker extends ProvidesSupport {
 	public static final int FULL_HP = 420;
 	public static final int FULL_BP = 69;
+	public static final int HP_REGENERATION_DELAY = 30; // seconds per HP
+	public static final int BP_REGENERATION_DELAY = 15; // seconds per BP
 	private final CampingUser user;
 	
 	private int hp = FULL_HP;
@@ -26,7 +28,7 @@ public class SpellTracker extends ProvidesSupport {
 	}
 	
 	public int getCastPower() {
-		int oldBP = bp;
+		int oldBP = getBp();
 		int targetPower = 26 + (int) (Math.random() * 8);
 		int resultPower = Math.min(targetPower, bp);
 		bp -= resultPower;
@@ -36,7 +38,7 @@ public class SpellTracker extends ProvidesSupport {
 	}
 	
 	public void takeDamage(int damage, SpellAffliction affliction) {
-		int oldHP = hp;
+		int oldHP = getHp();
 		hp -= damage;
 		lastHitTime = System.currentTimeMillis();
 		
@@ -50,10 +52,30 @@ public class SpellTracker extends ProvidesSupport {
 	}
 	
 	public int getHp() {
+		if (lastHitTime >= 0 && hp < FULL_HP) {
+			long intervalMillis = HP_REGENERATION_DELAY * 1000L;
+			long regenerated = (System.currentTimeMillis() - lastHitTime) / intervalMillis;
+			if (regenerated > 0) {
+				int oldHP = hp;
+				hp = (int) Math.min(FULL_HP, (long) hp + regenerated);
+				lastHitTime += regenerated * intervalMillis;
+				support.firePropertyChange("hp", oldHP, hp);
+			}
+		}
 		return hp;
 	}
 	
 	public int getBp() {
+		if (lastCastTime >= 0 && bp < FULL_BP) {
+			long intervalMillis = BP_REGENERATION_DELAY * 1000L;
+			long regenerated = (System.currentTimeMillis() - lastCastTime) / intervalMillis;
+			if (regenerated > 0) {
+				int oldBP = bp;
+				bp = (int) Math.min(FULL_BP, (long) bp + regenerated);
+				lastCastTime += regenerated * intervalMillis;
+				support.firePropertyChange("bp", oldBP, bp);
+			}
+		}
 		return bp;
 	}
 	

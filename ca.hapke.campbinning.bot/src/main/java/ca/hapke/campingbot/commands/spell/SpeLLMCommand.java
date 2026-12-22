@@ -22,8 +22,6 @@ import ca.hapke.campingbot.commands.api.SlashCommand;
 import ca.hapke.campingbot.commands.api.SlashCommandType;
 import ca.hapke.campingbot.response.CommandResult;
 import ca.hapke.campingbot.response.TextCommandResult;
-import ca.hapke.campingbot.response.fragments.TextFragment;
-import ca.hapke.campingbot.response.fragments.TextStyle;
 import ca.hapke.campingbot.ui.spellm.SpellAffliction;
 import ca.hapke.campingbot.ui.spellm.SpellTracker;
 import ca.hapke.campingbot.users.CampingUser;
@@ -67,8 +65,12 @@ public class SpeLLMCommand extends SlashCommand {
 	}
 	
 	private void generateAfflictions() {
+		if (isGenerating()) {
+			return;
+		}
 		CampingSystem system = CampingSystem.getInstance();
 		if (system.isLlmEnabled()) {
+			availableAfflictions.add(new SpellAffliction("nose", "itchy", "Fast generated for debugging purposes."));
 			gat = new GenerateAfflictionThread(system.getLlmHost(), system.getLlmPort(), system.getLlmModel());
 			gat.start();
 		}
@@ -82,10 +84,6 @@ public class SpeLLMCommand extends SlashCommand {
 		public synchronized void accept(String s) {
 			sb.append(s);
 			tokenCount++;
-		}
-		
-		public synchronized boolean isEmpty() {
-			return tokenCount == 0;
 		}
 		
 		public synchronized String toString() {
@@ -129,7 +127,7 @@ public class SpeLLMCommand extends SlashCommand {
 		private int port;
 		private String model;
 		private volatile boolean running;
-		private static final String PROMPT = "An extremely sarcastic wizard is casting a spell on a victim. Choose a relatively minor body part, and give it a significantly annoying ailment. The ailment should be funny. Give me the results in brackets [body part] [ailment].";
+		private static final String PROMPT = "An extremely sarcastic wizard is casting a spell on a victim. Choose a relatively insignificant body part, and give it a significantly annoying ailment. The body part can be internal, or external. Choose a silly body part. The ailment should be funny. Limit yourself to generating a maximum of 10 options. Output the result in brackets of the form: [body part] [ailment]. I only want the funniest body part and ailment. Do not output any text outside of the brackets.";
 		private volatile TokenAcceptor think, finalResponse;
 		
 		public GenerateAfflictionThread(String host, int port, String model) {
@@ -144,6 +142,7 @@ public class SpeLLMCommand extends SlashCommand {
 			while (availableAfflictions.size() < QTY_TO_KEEP) {
 				think = new TokenAcceptor();
 				finalResponse = new TokenAcceptor();
+				long startTime = System.currentTimeMillis();
 				
 				ObjectMapper M = new ObjectMapper();
 				try {
@@ -204,6 +203,7 @@ public class SpeLLMCommand extends SlashCommand {
 							availableAfflictions.getReadWriteLock().writeLock().lock();
 							availableAfflictions.add(affliction);
 							availableAfflictions.getReadWriteLock().writeLock().unlock();
+							System.out.println("Generated affliction in " + (System.currentTimeMillis() - startTime) + "ms.");
 						} catch (Exception e) {
 							System.err.println("Failed to create affliction");
 						}
@@ -217,7 +217,7 @@ public class SpeLLMCommand extends SlashCommand {
 		}
 	}
 	
-	public void cast(CampingUser caster, CampingUser target) {
+	public void cast(CampingUser caster, CampingUser target, String spellMessage) {
 		SpellTracker casterTracker = getTracker(caster);
 		SpellTracker targetTracker = getTracker(target);
 		int castPower = casterTracker.getCastPower();
@@ -234,10 +234,12 @@ public class SpeLLMCommand extends SlashCommand {
 		}
 		
 		targetTracker.takeDamage(castPower, affliction);
+		generateAfflictions();
 		
 		try {
-			sendStatusToLogChannel(caster, target);
+			sendStatusToLogChannel(spellMessage, caster, target);
 		} catch (TelegramApiException e) {
+			e.printStackTrace();
 		}
 	}
 	
@@ -262,47 +264,62 @@ public class SpeLLMCommand extends SlashCommand {
 			throws TelegramApiException {
 		CampingUser targetUser = bot.findTarget(message, false, true, BotChoicePriority.Last);
 		if (targetUser != null) {
-			return sendStatusToLogChannel(targetUser);
+			return sendStatusToLogChannel(null, targetUser, targetUser);
 		}
 		return null;
 	}
 	
-	private CommandResult sendStatusToLogChannel(CampingUser... users) throws TelegramApiException {
-		boolean first = true;
+	private CommandResult sendStatusToLogChannel(String spellMessage, CampingUser caster, CampingUser victim) throws TelegramApiException {
 		TextCommandResult result = new TextCommandResult(SlashHpCommand);
-		for (CampingUser targetUser : users) {
-			if (first) {
-				first = false;
-			} else {
-				result.newLine();
-				result.newLine();
-			}
-			
-			SpellTracker tracker = getTracker(targetUser);
-			result.add(targetUser);
+		
+		if (spellMessage != null) {
+			result.add(spellMessage);
 			result.newLine();
-			result.add("HP: ");
-			result.add(tracker.getHp());
+			result.newLine();
+		}
+		
+		if (victim != null) {
+			SpellTracker victimTracker = getTracker(victim);
+			result.add(victim);
+			result.add(" has ");
+			result.add(victimTracker.getHp());
 			result.add("/");
 			result.add(SpellTracker.FULL_HP);
+			result.add(" Health Points (HP).");
 			result.newLine();
-			result.add("BP: ");
-			result.add(addDecimalPlace(tracker.getBp()));
-			result.add("/");
-			result.add(addDecimalPlace(SpellTracker.FULL_BP));
-			
-			List<SpellAffliction> afflictions = tracker.getAfflictions();
+			List<SpellAffliction> afflictions = victimTracker.getAfflictions();
 			if (!afflictions.isEmpty()) {
 				result.newLine();
-				result.add(new TextFragment("Afflictions (" + afflictions.size() + ")", TextStyle.Underline));
+				result.add(victim);
+				result.add("'s ");
 				
-				for (SpellAffliction affliction : afflictions) {
-					result.newLine();
+				int qty = afflictions.size();
+				for (int i = 0; i < qty; i++) {
+					SpellAffliction affliction = afflictions.get(i);
+					if (i > 0) {
+						if (i == qty - 1) {
+							result.add(" and ");
+						} else {
+							result.add(", ");
+						}
+					}
 					result.add(affliction.bodyPart());
-					result.add(" - ");
+					result.add(" is afflicted with '");
 					result.add(affliction.affliction());
+					result.add("'");
 				}
 			}
+		}
+		if (caster != null) {
+			result.newLine();
+			SpellTracker casterTracker = getTracker(caster);
+			result.add(caster);
+			result.add(" has ");
+			
+			result.add(addDecimalPlace(casterTracker.getBp()));
+			result.add("/");
+			result.add(addDecimalPlace(SpellTracker.FULL_BP));
+			result.add(" Balls Points (BP).");
 		}
 		
 		result.send(bot, spellmTrackerChannel);

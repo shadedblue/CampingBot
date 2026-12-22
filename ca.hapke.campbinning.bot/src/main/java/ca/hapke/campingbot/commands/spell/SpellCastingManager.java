@@ -152,7 +152,7 @@ public class SpellCastingManager implements CalendaredEvent<CampingUser> {
 		if (comboType.sendsSpell) {
 			// SendResult result =
 			outgoingSpell.sendAndLog(bot, chat);
-			this.speLLMCommand.cast(caster, victim);
+			this.speLLMCommand.cast(caster, victim, spell.getSpellMessage());
 		}
 	}
 	
