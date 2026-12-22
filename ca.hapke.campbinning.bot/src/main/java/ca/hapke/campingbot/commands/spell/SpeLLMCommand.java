@@ -153,7 +153,7 @@ public class SpeLLMCommand extends SlashCommand {
 									"model", 		model, 
 									"prompt", 	PROMPT, 
 									"stream", 	true, 
-									"options", 	Map.of("num_ctx", 16384, "num_predict", -1, "temperature", 0.7)));
+									"options", 	Map.of("num_ctx", 8192, "num_predict", -1, "temperature", 0.7)));
 					
 					HttpRequest req = HttpRequest.newBuilder()
 							.uri(URI.create("http://" + host + ":" + port	+ "/api/generate"))
