@@ -17,60 +17,44 @@ import ca.hapke.campingbot.response.fragments.ResultFragment;
  * @author Nathan Hapke
  */
 public class EditTextCommandResult extends CommandResult {
-
+	
 	private Message message;
-
+	
 	public EditTextCommandResult(CommandType cmd, Message message) {
 		super(cmd);
 		this.message = message;
 	}
-
+	
 	public EditTextCommandResult(CommandType cmd, Message message, ResultFragment... fragments) {
 		super(cmd, fragments);
 		this.message = message;
 	}
-
+	
 	public EditTextCommandResult(CommandType cmd, Message message, List<ResultFragment> fragments) {
 		super(cmd, fragments);
 		this.message = message;
 	}
-
-<<<<<<< HEAD
+	
 	public EditTextCommandResult(CommandType cmd, Message message, List<ResultFragment> fragments, InlineKeyboardMarkup keyboard) {
 		super(cmd, fragments);
 		this.message = message;
 		this.keyboard = keyboard;
 	}
-
+	
 	@Override
 	public SendResult sendInternal(CampingBotEngine bot, Long chatId) throws TelegramApiException {
 		String old = message.getText();
 		String text = bot.getProcessor().process(true, fragments);
 		if (old.equalsIgnoreCase(text))
 			return new SendResult("Edit ignored: same text as before.", message, null);
-
+		
 		EditMessageText send = new EditMessageText();
 		send.setChatId(Long.toString(message.getChatId()));
 		send.setMessageId(message.getMessageId());
-
+		
 		if (keyboard instanceof InlineKeyboardMarkup kbm)
 			send.setReplyMarkup(kbm);
-=======
-	@Override
-	public SendResult sendInternal(CampingBotEngine bot, Long chatId) throws TelegramApiException {
-		String old = message.getText();
-		String text = bot.getProcessor().process(true, fragments);
-		if (old.equalsIgnoreCase(text))
-			return new SendResult("Edit ignored: same text as before.", message, null);
-
-		EditMessageText send = new EditMessageText();
-		send.setChatId(Long.toString(message.getChatId()));
-		send.setMessageId(message.getMessageId());
-
-		if (keyboard != null && keyboard instanceof InlineKeyboardMarkup)
-			send.setReplyMarkup((InlineKeyboardMarkup) keyboard);
->>>>>>> branch 'master' of https://github.com/shadedblue/CampingBot.git
-
+		
 		send.setText(text);
 		send.setParseMode(BotConstants.MARKDOWN);
 		/**
@@ -84,5 +68,5 @@ public class EditTextCommandResult extends CommandResult {
 			return new SendResult("Edit failed", message, null);
 		}
 	}
-
+	
 }

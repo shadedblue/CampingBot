@@ -22,35 +22,35 @@ import javax.imageio.stream.ImageInputStream;
  */
 public class ImageCache {
 	private static final String GIF = "gif";
-
+	
 	private static ImageCache instance = new ImageCache();
-
+	
 	public static ImageCache getInstance() {
 		return instance;
 	}
-
+	
 	private ImageCache() {
 	}
-
+	
 	private static final String DELIMITER = "$";
-
+	
 	private Map<String, Sprite> cache = new HashMap<>();
 	private Map<Sprite, String> reverseCache = new HashMap<>();
-
+	
 	public Sprite getImage(String folder, String filename) {
 		String key = getFilenameKey(folder, filename);
 		Sprite sprite = cache.get(key);
-
+		
 		if (sprite == null) {
 			Class<? extends ImageCache> cls = this.getClass();
 			URL resource = cls.getResource(cls.getSimpleName() + ".class");
 			String protocol = resource.getProtocol();
-
+			
 			try {
 				if (Objects.equals(protocol, "jar")) {
 					InputStream in = searchJar(folder, filename);
 					sprite = loadStaticImage(key, in);
-
+					
 				} else if (Objects.equals(protocol, "file")) {
 					File f;
 					f = searchFilesystem(folder, filename);
@@ -72,10 +72,10 @@ public class ImageCache {
 				e.printStackTrace();
 			}
 		}
-
+		
 		return sprite;
 	}
-
+	
 	public static Sprite loadGif(String key, File f) throws IOException {
 		// load animated gif frames
 		ImageReader reader = ImageIO.getImageReadersByFormatName(GIF).next();
@@ -88,7 +88,6 @@ public class ImageCache {
 			for (int i = 0; i < numFrames; i++) {
 				BufferedImage frame = reader.read(i);
 				images[i] = frame;
-<<<<<<< HEAD
 				IIOMetadataNode root = (IIOMetadataNode) reader.getImageMetadata(i).getAsTree("javax_imageio_gif_image_1.0");
 				IIOMetadataNode gce = (IIOMetadataNode) root.getElementsByTagName("GraphicControlExtension").item(0);
 
@@ -99,7 +98,7 @@ public class ImageCache {
 		}
 		return null;
 	}
-
+	
 	public static Sprite loadStaticImage(String key, File f) throws IOException {
 		BufferedImage image = ImageIO.read(f);
 		if (image != null)
@@ -107,7 +106,7 @@ public class ImageCache {
 		else
 			return null;
 	}
-
+	
 	public static Sprite loadStaticImage(String key, InputStream in) throws IOException {
 		BufferedImage image = ImageIO.read(in);
 		if (image != null) {
@@ -115,7 +114,7 @@ public class ImageCache {
 		}
 		return null;
 	}
-
+	
 	public static Image scaleToTileSize(Image image, int tileSize) {
 		Image result = image;
 		int w = image.getWidth(null);
@@ -134,7 +133,7 @@ public class ImageCache {
 		}
 		return result;
 	}
-
+	
 	public static Image scaleToHeight(Image image, int h2) {
 		Image result = image;
 		int w1 = image.getWidth(null);
@@ -142,14 +141,14 @@ public class ImageCache {
 		double aspect = ((double) w1) / h1;
 		int w2 = (int) (h2 * aspect);
 		result = image.getScaledInstance(w2, h2, Image.SCALE_SMOOTH);
-
+		
 		return result;
 	}
-
+	
 	private boolean isGif(File f) {
 		if (f == null)
 			return false;
-
+		
 		String name = f.getName();
 		int len = name.length();
 		if (len > 3) {
@@ -160,7 +159,7 @@ public class ImageCache {
 		}
 		return false;
 	}
-
+	
 	public InputStream searchJar(String folder, String filename) {
 		String path;
 		if (folder != null && folder.length() > 0) {
@@ -171,11 +170,11 @@ public class ImageCache {
 		InputStream in = getClass().getResourceAsStream(path);
 		return in;
 	}
-
+	
 	public File searchViaClassloader(String folder, String filename) {
 		ProtectionDomain pd = getClass().getProtectionDomain();
 		ClassLoader cl = pd.getClassLoader();
-
+		
 		File f;
 		int i = 0;
 		String fullFilename = (folder != null ? (folder + File.separatorChar) : "") + filename;
@@ -183,7 +182,7 @@ public class ImageCache {
 			URL res = cl.getResource(fullFilename);
 			try {
 				URI uri = res.toURI();
-
+				
 				f = new File(uri);
 				if (f.exists())
 					return f;
@@ -196,12 +195,12 @@ public class ImageCache {
 		System.err.println("File not found [CL]: Folder[" + folder + "] Filename[" + filename + "]");
 		return null;
 	}
-
+	
 	public File searchFilesystem(String folder, String filename) {
 		String userDir = System.getProperty("user.dir");
 		File f;
 		File dir = new File(userDir);
-
+		
 		int i = 0;
 		while (i < 10) {
 			String slashFolder = folder != null ? (File.separatorChar + folder) : "";
@@ -221,146 +220,16 @@ public class ImageCache {
 		}
 		System.err.println("File not found [FS]: Folder[" + folder + "] Filename[" + filename + "]");
 		return null;
-
+		
 	}
-
+	
 	/**
 	 * TODO add windows drive:\ support
 	 */
 	private boolean folderIsAbsolute(String folder) {
 		return (folder.charAt(0) == '/');
-=======
-				IIOMetadataNode root = (IIOMetadataNode) reader.getImageMetadata(i)
-						.getAsTree("javax_imageio_gif_image_1.0");
-				IIOMetadataNode gce = (IIOMetadataNode) root.getElementsByTagName("GraphicControlExtension").item(0);
-
-				int delay = Integer.valueOf(gce.getAttribute("delayTime"));
-				delays[i] = delay;
-			}
-			return new Sprite(key, images, delays);
-		}
-		return null;
 	}
-
-	public static Sprite loadStaticImage(String key, File f) throws IOException {
-		BufferedImage image = ImageIO.read(f);
-		if (image != null)
-			return new Sprite(key, image);
-		else
-			return null;
-	}
-
-	public static Sprite loadStaticImage(String key, InputStream in) throws IOException {
-		BufferedImage image = ImageIO.read(in);
-		if (image != null) {
-			return new Sprite(key, image);
-		}
-		return null;
-	}
-
-	public static Image scaleToTileSize(Image image, int tileSize) {
-		Image result = image;
-		int w = image.getWidth(null);
-		int h = image.getHeight(null);
-		boolean tooBig = w > tileSize || h > tileSize;
-		if (tooBig) {
-			int x, y;
-			if (w > h) {
-				x = tileSize;
-				y = -1;
-			} else {
-				x = -1;
-				y = tileSize;
-			}
-			result = image.getScaledInstance(x, y, Image.SCALE_SMOOTH);
-		}
-		return result;
-	}
-
-	public static Image scaleToHeight(Image image, int h2) {
-		Image result = image;
-		int w1 = image.getWidth(null);
-		int h1 = image.getHeight(null);
-		double aspect = ((double) w1) / h1;
-		int w2 = (int) (h2 * aspect);
-		result = image.getScaledInstance(w2, h2, Image.SCALE_SMOOTH);
-
-		return result;
-	}
-
-	private boolean isGif(File f) {
-		if (f == null)
-			return false;
-
-		String name = f.getName();
-		int len = name.length();
-		if (len > 3) {
-			String ext = name.substring(len - 3, len);
-			if (GIF.equalsIgnoreCase(ext)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	public InputStream searchJar(String folder, String filename) {
-		String path;
-		if (folder != null && folder.length() > 0) {
-			path = '/' + folder + '/' + filename;
-		} else {
-			path = '/' + filename;
-		}
-		InputStream in = getClass().getResourceAsStream(path);
-		return in;
-	}
-
-	public File searchViaClassloader(String folder, String filename) {
-		ProtectionDomain pd = getClass().getProtectionDomain();
-		ClassLoader cl = pd.getClassLoader();
-
-		File f;
-		int i = 0;
-		String fullFilename = (folder != null ? (folder + File.separatorChar) : "") + filename;
-		while (i < 10) {
-			URL res = cl.getResource(fullFilename);
-			try {
-				URI uri = res.toURI();
-
-				f = new File(uri);
-				if (f.exists())
-					return f;
-			} catch (Exception e) {
-				System.err.println("[CL]: URI Exception");
-			}
-			fullFilename = ".." + File.separatorChar + fullFilename;
-			i++;
-		}
-		System.err.println("File not found [CL]: Folder[" + folder + "] Filename[" + filename + "]");
-		return null;
-	}
-
-	public File searchFilesystem(String folder, String filename) {
-		String userDir = System.getProperty("user.dir");
-		File f;
-		File dir = new File(userDir);
-
-		int i = 0;
-		while (i < 10) {
-			String slashFolder = folder != null ? (File.separatorChar + folder) : "";
-			String path = dir.getAbsolutePath() + slashFolder + File.separatorChar + filename;
-			f = new File(path);
-			if (f.exists())
-				return f;
-			dir = dir.getParentFile();
-			if (dir == null || !dir.canRead())
-				break;
-			i++;
-		}
-		System.err.println("File not found [FS]: Folder[" + folder + "] Filename[" + filename + "]");
-		return null;
->>>>>>> branch 'master' of https://github.com/shadedblue/CampingBot.git
-	}
-
+	
 	public static String getFilenameKey(String folder, String filename) {
 		return folder + DELIMITER + filename;
 	}
