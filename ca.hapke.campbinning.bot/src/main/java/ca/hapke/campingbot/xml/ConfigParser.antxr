@@ -27,6 +27,7 @@ document[ CampingSystem cs]
 	(adminUser=<adminUser>)?
 	(<connectOnStartup>[cs])?
 	(<db>[cs]) ?
+	(<llm>[cs]) ?
 	{
 		cs.setToken(token);
 		cs.setBotUsername(botUsername);
@@ -51,12 +52,31 @@ document[ CampingSystem cs]
 	{
 		int port2 = 5432;
 		if (!"null".equalsIgnoreCase(port)) {
-			port2 = Integer.parseInt(port);
+			try {
+				port2 = Integer.parseInt(port);
+			} catch (Exception e) {}
 		} 
 		cs.enableDb(host, port2, user, pass, db, driver);
 	}
 	;
-
+<llm> [CampingSystem cs]
+	{ 
+		String host,port,model; 
+	}
+	:
+	host=<dbHost>
+	port=<dbPort>
+	model=<model>
+	{
+		int port2 = 11434;
+		if (!"null".equalsIgnoreCase(port)) {
+			try {
+				port2 = Integer.parseInt(port);
+			} catch (Exception e) {}
+			cs.enableLlm(host, port2, model);
+		} 
+	}
+	;
 <token> returns [String value = null]
     :   pcdata:PCDATA { value = pcdata.getText(); }
     ;
@@ -85,6 +105,9 @@ document[ CampingSystem cs]
     :   pcdata:PCDATA { value = pcdata.getText(); }
     ;
 <dbDriver> returns [String value = null]
+    :   pcdata:PCDATA { value = pcdata.getText(); }
+    ;
+<model> returns [String value = null]
     :   pcdata:PCDATA { value = pcdata.getText(); }
     ;
 

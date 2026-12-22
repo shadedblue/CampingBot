@@ -5,10 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.persistence.EntityManager;
-
 import ca.hapke.campingbot.log.CategoriedPersistence;
 import ca.hapke.campingbot.log.DatabaseConsumer;
+import jakarta.persistence.EntityManager;
 
 /**
  * CategoriedPersistence is connected to the List<> in the super-class and notifies the DB as appropriate

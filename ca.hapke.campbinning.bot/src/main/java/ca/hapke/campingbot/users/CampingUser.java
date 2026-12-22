@@ -8,16 +8,15 @@ import java.time.MonthDay;
 import java.time.format.TextStyle;
 import java.util.Locale;
 
-import javax.persistence.Entity;
-import javax.persistence.EntityManager;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Transient;
-
 import ca.hapke.campingbot.BotConstants;
 import ca.hapke.campingbot.log.DatabaseConsumer;
 import ca.hapke.campingbot.util.CampingUtil;
 import ca.hapke.campingbot.util.StringUtil;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 /**
  * @author Nathan Hapke

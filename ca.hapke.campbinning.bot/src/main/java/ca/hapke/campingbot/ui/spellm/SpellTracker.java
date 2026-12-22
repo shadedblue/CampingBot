@@ -40,12 +40,13 @@ public class SpellTracker extends ProvidesSupport {
 		hp -= damage;
 		lastHitTime = System.currentTimeMillis();
 		
-		int oldQty = afflictions.size();
-		afflictions.add(affliction);
-		int newQty = afflictions.size();
-		
 		support.firePropertyChange("hp", oldHP, hp);
-		support.firePropertyChange("afflictions", oldQty, newQty);
+		if (affliction != null) {
+			int oldQty = afflictions.size();
+			afflictions.add(affliction);
+			int newQty = afflictions.size();
+			support.firePropertyChange("afflictions", oldQty, newQty);
+		}
 	}
 	
 	public int getHp() {
